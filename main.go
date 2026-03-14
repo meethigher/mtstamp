@@ -24,35 +24,104 @@ func main() {
 	cmd := os.Args[1]
 	switch cmd {
 	case "log":
-		if len(os.Args) < 3 || len(os.Args) > 4 {
-			fmt.Fprintln(os.Stderr, "用法: mtstamp log <目录路径> [保存目录]")
+		// 解析命令行参数
+		dir := ""
+		saveDir := ""
+		exts := []string{}
+		
+		// 处理参数
+		i := 2
+		for i < len(os.Args) {
+			if os.Args[i] == "--ext" && i+1 < len(os.Args) {
+				// 解析文件后缀参数，支持逗号分隔多个后缀
+				extList := strings.Split(os.Args[i+1], ",")
+				for _, ext := range extList {
+					ext = strings.TrimSpace(ext)
+					if ext != "" {
+						// 确保后缀以 . 开头
+						if !strings.HasPrefix(ext, ".") {
+							ext = "." + ext
+						}
+						exts = append(exts, ext)
+					}
+				}
+				i += 2
+			} else if dir == "" {
+				dir = os.Args[i]
+				i++
+			} else if saveDir == "" {
+				saveDir = os.Args[i]
+				i++
+			} else {
+				fmt.Fprintln(os.Stderr, "用法: mtstamp log <目录路径> [保存目录] [--ext <后缀>]")
+				fmt.Fprintln(os.Stderr, "  目录路径: 要遍历的目录（必须使用绝对路径）")
+				fmt.Fprintln(os.Stderr, "  保存目录: config.mtime 的保存目录（可选，必须是绝对路径，不传则保存在运行命令所在的目录）")
+				fmt.Fprintln(os.Stderr, "  --ext: 指定文件后缀（可选，支持逗号分隔多个后缀，如 --ext .txt,.md）")
+				os.Exit(1)
+			}
+		}
+		
+		if dir == "" {
+			fmt.Fprintln(os.Stderr, "用法: mtstamp log <目录路径> [保存目录] [--ext <后缀>]")
 			fmt.Fprintln(os.Stderr, "  目录路径: 要遍历的目录（必须使用绝对路径）")
 			fmt.Fprintln(os.Stderr, "  保存目录: config.mtime 的保存目录（可选，必须是绝对路径，不传则保存在运行命令所在的目录）")
+			fmt.Fprintln(os.Stderr, "  --ext: 指定文件后缀（可选，支持逗号分隔多个后缀，如 --ext .txt,.md）")
 			os.Exit(1)
 		}
-		dir := os.Args[2]
-		var saveDir string
-		if len(os.Args) == 4 {
-			saveDir = os.Args[3]
-		}
-		if err := runMtimeLog(dir, saveDir); err != nil {
+		
+		if err := runMtimeLog(dir, saveDir, exts); err != nil {
 			fmt.Fprintln(os.Stderr, "log 错误:", err)
 			os.Exit(1)
 		}
 	case "back":
-		if len(os.Args) < 3 || len(os.Args) > 4 {
-			fmt.Fprintln(os.Stderr, "用法: mtstamp back <目录路径> [config.mtime所在目录]")
+		// 解析命令行参数
+		dir := ""
+		configDir := ""
+		exts := []string{}
+		
+		// 处理参数
+		i := 2
+		for i < len(os.Args) {
+			if os.Args[i] == "--ext" && i+1 < len(os.Args) {
+				// 解析文件后缀参数，支持逗号分隔多个后缀
+				extList := strings.Split(os.Args[i+1], ",")
+				for _, ext := range extList {
+					ext = strings.TrimSpace(ext)
+					if ext != "" {
+						// 确保后缀以 . 开头
+						if !strings.HasPrefix(ext, ".") {
+							ext = "." + ext
+						}
+						exts = append(exts, ext)
+					}
+				}
+				i += 2
+			} else if dir == "" {
+				dir = os.Args[i]
+				i++
+			} else if configDir == "" {
+				configDir = os.Args[i]
+				i++
+			} else {
+				fmt.Fprintln(os.Stderr, "用法: mtstamp back <目录路径> [config.mtime所在目录] [--ext <后缀>]")
+				fmt.Fprintln(os.Stderr, "  目录路径: 要恢复文件时间的目录（必须使用绝对路径）")
+				fmt.Fprintln(os.Stderr, "  config.mtime所在目录: config.mtime 文件所在的目录（可选，必须是绝对路径）")
+				fmt.Fprintln(os.Stderr, "                       如果不传，则使用运行命令时所在的目录（当前工作目录）")
+				fmt.Fprintln(os.Stderr, "  --ext: 指定文件后缀（可选，支持逗号分隔多个后缀，如 --ext .txt,.md）")
+				os.Exit(1)
+			}
+		}
+		
+		if dir == "" {
+			fmt.Fprintln(os.Stderr, "用法: mtstamp back <目录路径> [config.mtime所在目录] [--ext <后缀>]")
 			fmt.Fprintln(os.Stderr, "  目录路径: 要恢复文件时间的目录（必须使用绝对路径）")
 			fmt.Fprintln(os.Stderr, "  config.mtime所在目录: config.mtime 文件所在的目录（可选，必须是绝对路径）")
 			fmt.Fprintln(os.Stderr, "                       如果不传，则使用运行命令时所在的目录（当前工作目录）")
+			fmt.Fprintln(os.Stderr, "  --ext: 指定文件后缀（可选，支持逗号分隔多个后缀，如 --ext .txt,.md）")
 			os.Exit(1)
 		}
-		dir := os.Args[2]
-		var configDir string
-		if len(os.Args) == 4 {
-			configDir = os.Args[3]
-		}
-		if err := runMtimeBack(dir, configDir); err != nil {
+		
+		if err := runMtimeBack(dir, configDir, exts); err != nil {
 			fmt.Fprintln(os.Stderr, "back 错误:", err)
 			os.Exit(1)
 		}
@@ -69,17 +138,21 @@ func printUsage() {
 	fmt.Println("mtstamp - 记录和恢复文件修改时间的工具")
 	fmt.Println()
 	fmt.Println("用法:")
-	fmt.Println("  mtstamp log <目录路径> [保存目录]")
+	fmt.Println("  mtstamp log <目录路径> [保存目录] [--ext <后缀>]")
 	fmt.Println("      遍历指定目录下所有文件，记录每个文件的相对路径和修改时间，生成 config.mtime。")
 	fmt.Println("      目录路径: 要遍历的目录，必须使用绝对路径。")
 	fmt.Println("      保存目录: config.mtime 的保存目录（可选），必须使用绝对路径。")
 	fmt.Println("               如果不指定保存目录，则保存在运行命令时所在的目录（当前工作目录）。")
+	fmt.Println("      --ext: 指定文件后缀（可选），支持逗号分隔多个后缀，如 --ext .txt,.md。")
+	fmt.Println("               如果不指定，则处理所有文件。")
 	fmt.Println()
-	fmt.Println("  mtstamp back <目录路径> [config.mtime所在目录]")
+	fmt.Println("  mtstamp back <目录路径> [config.mtime所在目录] [--ext <后缀>]")
 	fmt.Println("      根据 config.mtime 中记录的内容，恢复目录下所有文件的修改时间。")
 	fmt.Println("      目录路径: 要恢复文件时间的目录，必须使用绝对路径。")
 	fmt.Println("      config.mtime所在目录: config.mtime 文件所在的目录（可选），必须使用绝对路径。")
 	fmt.Println("                          如果不指定，则使用运行命令时所在的目录（当前工作目录）下的 config.mtime。")
+	fmt.Println("      --ext: 指定文件后缀（可选），支持逗号分隔多个后缀，如 --ext .txt,.md。")
+	fmt.Println("               如果不指定，则恢复所有文件的修改时间。")
 }
 
 // runMtimeLog 遍历目录，生成 config.mtime
@@ -88,12 +161,14 @@ func printUsage() {
 //   root: 要遍历的目录路径（必须是绝对路径）
 //   saveDir: config.mtime 的保存目录（可选，必须是绝对路径）
 //           如果为空字符串，则保存在运行命令时所在的目录（当前工作目录）
+//   exts: 文件后缀列表，只处理指定后缀的文件（可选）
+//         如果为空切片，则处理所有文件
 //
 // config.mtime 格式：每行一个文件
 //   <相对路径>\t<yyyyMMddHHmmss格式的时间>
 //   其中相对路径是相对于 root 目录的路径
 //   时间格式示例：20231225143045 表示 2023年12月25日14点30分45秒
-func runMtimeLog(root, saveDir string) error {
+func runMtimeLog(root, saveDir string, exts []string) error {
 	// 验证要遍历的目录路径必须是绝对路径
 	if !filepath.IsAbs(root) {
 		return fmt.Errorf("目录路径必须是绝对路径: %s", root)
@@ -149,6 +224,21 @@ func runMtimeLog(root, saveDir string) error {
 			return nil
 		}
 
+		// 根据文件后缀过滤
+		if len(exts) > 0 {
+			ext := filepath.Ext(path)
+			match := false
+			for _, e := range exts {
+				if ext == e {
+					match = true
+					break
+				}
+			}
+			if !match {
+				return nil
+			}
+		}
+
 		rel, err := filepath.Rel(root, path)
 		if err != nil {
 			return err
@@ -181,7 +271,9 @@ func runMtimeLog(root, saveDir string) error {
 //   root: 要恢复文件时间的目录路径（必须是绝对路径）
 //   configDir: config.mtime 文件所在的目录（可选，必须是绝对路径）
 //              如果为空字符串，则使用运行命令时所在的目录（当前工作目录）
-func runMtimeBack(root, configDir string) error {
+//   exts: 文件后缀列表，只处理指定后缀的文件（可选）
+//         如果为空切片，则处理所有文件
+func runMtimeBack(root, configDir string, exts []string) error {
 	// 验证要恢复的目录路径必须是绝对路径
 	if !filepath.IsAbs(root) {
 		return fmt.Errorf("目录路径必须是绝对路径: %s", root)
@@ -250,6 +342,21 @@ func runMtimeBack(root, configDir string) error {
 			// 将相对路径转换为相对于 root 的完整路径
 			// filepath.FromSlash 将斜杠转换为当前平台的分隔符
 			fullPath = filepath.Join(root, filepath.FromSlash(relPath))
+		}
+
+		// 根据文件后缀过滤
+		if len(exts) > 0 {
+			ext := filepath.Ext(fullPath)
+			match := false
+			for _, e := range exts {
+				if ext == e {
+					match = true
+					break
+				}
+			}
+			if !match {
+				continue
+			}
 		}
 
 		if _, err := os.Stat(fullPath); err != nil {
